@@ -9,6 +9,10 @@ on:
   pull_request:
     branches: [ "master", "dev" ]
   workflow_dispatch:
+  schedule:
+    # Weekly warm-up of the test-data cache (GitHub evicts caches unused for 7 days).
+    # Scheduled runs only execute on the default branch.
+    - cron: "0 3 * * 1"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -46,6 +50,8 @@ jobs:
 
   build:
     needs: prepare-data
+    # The scheduled run only needs to keep the data cache alive.
+    if: github.event_name != 'schedule'
     strategy:
       fail-fast: false
       matrix:
