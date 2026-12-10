@@ -659,12 +659,20 @@ class Scan:
         self.theoreticalTimeIndices = [
             _read_struct(f, "<L") for _ in range(timeArraySize)
         ]
-        self.probeToLabsTranslations = np.ndarray(shape=(self.nPose, 3))
-        self.probeToLabsRotations = np.ndarray(shape=(self.nPose, 3))
+
+        self.probeToLabsTranslations = np.empty((self.nPose, 3))
         for i in range(self.nPose):
             self.probeToLabsTranslations[i] = [_read_struct(f, "<d") for _ in range(3)]
+
+        def _matlab_to_pyiconeus_euler_angles(euler_angles: np.ndarray) -> np.ndarray:
+            """Convert euler angles stored in a scan (Matlab convention, opposite
+            rotation direction) to the PyIconeus convention."""
+            return -euler_angles
+
+        rotations = np.empty((self.nPose, 3))
         for i in range(self.nPose):
-            self.probeToLabsRotations[i] = [_read_struct(f, "<d") for _ in range(3)]
+            rotations[i] = [_read_struct(f, "<d") for _ in range(3)]
+        self.probeToLabsRotations = _matlab_to_pyiconeus_euler_angles(rotations)
 
     def get_voxel_to_probe(self) -> np.ndarray:
         """
